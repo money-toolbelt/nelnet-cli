@@ -18,4 +18,4 @@ pub mod parse;
 pub const BIN: &str = "nlnt";
 
 /// Repository, for `info` and self-update asset resolution.
-pub const REPO: &str = "piekstra/nelnet-cli";
+pub const REPO: &str = "money-toolbelt/nelnet-cli";

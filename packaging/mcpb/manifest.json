@@ -11,11 +11,11 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/piekstra/nelnet-cli"
+    "url": "https://github.com/money-toolbelt/nelnet-cli"
   },
-  "homepage": "https://github.com/piekstra/nelnet-cli",
-  "documentation": "https://github.com/piekstra/nelnet-cli#use-with-claude",
-  "support": "https://github.com/piekstra/nelnet-cli/issues",
+  "homepage": "https://github.com/money-toolbelt/nelnet-cli",
+  "documentation": "https://github.com/money-toolbelt/nelnet-cli#use-with-claude",
+  "support": "https://github.com/money-toolbelt/nelnet-cli/issues",
   "license": "AGPL-3.0-only",
   "keywords": [
     "nelnet",
