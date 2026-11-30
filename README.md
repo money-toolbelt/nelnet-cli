@@ -35,7 +35,7 @@ yearly 1098-E deductible-interest figure as data instead of a portal expedition.
 ## Install
 
 ```sh
-git clone https://github.com/piekstra/nelnet-cli
+git clone https://github.com/money-toolbelt/nelnet-cli
 cd nelnet-cli
 make install
 ```
@@ -268,7 +268,7 @@ $ claude plugin install nelnet-cli@piekstra-plugins
 ```
 
 **Claude Desktop.** Download `nlnt-<version>.mcpb` from the
-[latest release](https://github.com/piekstra/nelnet-cli/releases/latest) and open it.
+[latest release](https://github.com/money-toolbelt/nelnet-cli/releases/latest) and open it.
 It asks for nothing: the bundled `nlnt` reads what your installed `nlnt` stored. On
 macOS the bundled binary is a different program to the keychain, so its first call
 raises a keychain prompt to read the `piekstra.nlnt` session, and its first renewal one
