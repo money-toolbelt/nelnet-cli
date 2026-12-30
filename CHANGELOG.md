@@ -15,9 +15,8 @@ Earlier releases are described on the GitHub releases page.
 - A process that cannot reach the keychain (one that outlived its login session) is exit 5
   (`keychain_unreachable`), where it read as signed out.
 - An MCP tool still answers a keychain refusal with the keychain's fix, not a new sign-in.
-- A list's JSON, and the list tools' output, can carry `warnings` (`code`, `message`) when a
-  list may be short. The tools' descriptions are shorter, so the five definitions stay under
-  8,000 characters with it.
+- The MCP tools' descriptions are shorter, so the five definitions stay under 8,000
+  characters now that a list tool's output schema names `warnings`.
 
 ## v0.4.0 — 2026-11-03
 
