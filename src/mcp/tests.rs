@@ -736,12 +736,10 @@ fn a_missing_or_dead_session_names_the_one_command_that_fixes_it() {
 
 /// A renewal writes the session back before it spends the token, so this is what a
 /// person refusing that prompt sees. A new sign-in would not help.
+/// A read the keychain did not give carries a reason (`key_not_read`) since
+/// cli-common v0.56, and gets the same answer.
 #[test]
 fn a_refused_keychain_asks_for_access_and_not_a_sign_in() {
-    let says = failing_with(paths::TAX_INFO, TAX_TOOL, || {
-        CliError::Keychain("storing credential: denied".into())
-    });
-    assert!(says.contains("storing credential"), "{says}");
     let fix = if cfg!(target_os = "macos") {
         "Keychain Access"
     } else if cfg!(windows) {
@@ -749,9 +747,17 @@ fn a_refused_keychain_asks_for_access_and_not_a_sign_in() {
     } else {
         "desktop keyring"
     };
-    assert!(says.contains(fix), "{says}");
-    assert!(!says.contains("auth login"), "{says}");
-    assert!(!says.contains("could not be read"), "{says}");
+    let refusals: [fn() -> CliError; 2] = [
+        || CliError::Keychain("storing credential: denied".into()),
+        || CliError::Keychain("reading credential: denied".into()).because(Reason::KeyNotRead),
+    ];
+    for refusal in refusals {
+        let says = failing_with(paths::TAX_INFO, TAX_TOOL, refusal);
+        assert!(says.contains("credential: denied"), "{says}");
+        assert!(says.contains(fix), "{says}");
+        assert!(!says.contains("auth login"), "{says}");
+        assert!(!says.contains("could not be read"), "{says}");
+    }
 }
 
 /// A page boundary falls inside a day, and a payment posts before the next page is read.

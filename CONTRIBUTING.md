@@ -64,15 +64,18 @@ and macOS scopes keychain "Always Allow" grants to that identity — so every
 reinstall silently revokes the grant and the next run re-prompts. Both `make dev`
 and `make install` therefore re-sign with a stable identity.
 
-Create the identity once:
+`dev-sign.sh` signs with an Apple Development identity when the login keychain
+has one, else the self-signed `pk-cli-codesign`. An Apple Development build
+reads an item it was granted before with no dialog. A `pk-cli-codesign` build
+asks once per item per build. To use `pk-cli-codesign`, create it once:
 
 ```sh
 ~/Dev/cli-common/scripts/setup-dev-signing.sh
 ```
 
-Verify: `codesign -dv $(which nlnt)` should show `pk-cli-codesign`, not
-`Signature=adhoc`. Changing the identity invalidates the old grant, so expect
-exactly one more prompt after fixing it.
+Verify: `codesign -dv $(which nlnt)` should show `Apple Development` or
+`pk-cli-codesign`, not `Signature=adhoc`. Changing the identity invalidates the
+old grant, so expect exactly one more prompt after fixing it.
 
 ## Adding a command
 

@@ -72,7 +72,9 @@ verify: fmt-check lint test smoke
 # time. macOS scopes keychain "Always Allow" grants to that identity, so each
 # reinstall silently revokes the grant and the next run prompts again. Signing
 # on `dev` alone is not enough — install and release must sign too.
-# The identity is created once by cli-common/scripts/setup-dev-signing.sh.
+# dev-sign.sh signs with an Apple Development identity when the keychain has
+# one, else pk-cli-codesign (created once by
+# cli-common/scripts/setup-dev-signing.sh).
 define SIGN
 if [ -x "$$HOME/Dev/cli-common/scripts/dev-sign.sh" ]; then \
 	"$$HOME/Dev/cli-common/scripts/dev-sign.sh" $(SIGN_TARGET); \

@@ -3,7 +3,7 @@
 
 use clap::{Args, CommandFactory, Parser, Subcommand};
 use clap_complete::Shell;
-use pk_cli_auth::refresh_lock::RefreshLock;
+use pk_cli_auth::refresh_lock::{RefreshLock, DELETED_UNSETTLED};
 use pk_cli_auth::{AuthMethod, AuthStatus, LoginArgs, LogoutArgs, SetCredentialArgs};
 use pk_cli_browser::{BrowserArgs, BrowserError};
 use pk_cli_config::ConfigStore;
@@ -450,10 +450,12 @@ fn logout_browser(
 /// A caller seeing a failed logout must be able to tell what is gone, what
 /// remains and how to finish. The exit code is the first failure's.
 ///
-/// `Upstream` from the session step is the lock's answer: the delete has run, and a
-/// renewal in flight may store the session again. So that session is neither
-/// cleared nor remaining, and the remedy is to wait, not to fix anything. A
-/// `Keychain` error from the same step means the session is still stored.
+/// The lock's answer from the session step, exit 5 with the reason
+/// `deleted_lock_held` ([`DELETED_UNSETTLED`]): the delete has run, and a renewal in
+/// flight may store the session again. So that session is neither cleared nor
+/// remaining, and the remedy is to wait, not to fix anything. Any other error from
+/// the same step, a keychain this process cannot reach (exit 5 as well) included,
+/// means the session is still stored.
 fn incomplete_logout(steps: Vec<LogoutStep>, removal: Result<bool, BrowserError>) -> CliError {
     let (mut cleared, mut remains, mut reasons) = (Vec::new(), Vec::new(), Vec::new());
     let mut first = None;
@@ -464,7 +466,7 @@ fn incomplete_logout(steps: Vec<LogoutStep>, removal: Result<bool, BrowserError>
             Ok(()) => cleared.push(name),
             Err(e) => {
                 reasons.push(format!("{name}: {}", e.message()));
-                if index == 0 && matches!(e, CliError::Upstream(_)) {
+                if index == 0 && e.reason() == Some(DELETED_UNSETTLED) {
                     may_return = true;
                 } else {
                     remains.push(name);
@@ -1025,7 +1027,8 @@ mod tests {
     #[test]
     fn a_renewal_in_flight_is_neither_cleared_nor_remaining() {
         let upstream = a_renewal_outlasting_the_wait();
-        assert!(matches!(upstream, CliError::Upstream(_)), "{upstream}");
+        assert_eq!(upstream.exit_code(), 5, "{upstream}");
+        assert_eq!(upstream.reason(), Some(DELETED_UNSETTLED), "{upstream}");
         let mut attempted = false;
         let err = logout_browser(vec![("the session", Err(upstream.clone()))], || {
             attempted = true;
@@ -1080,8 +1083,8 @@ mod tests {
         );
     }
 
-    /// `Upstream` only means that from the session step. Elsewhere it is an ordinary
-    /// failure, and `Keychain` from the session step means it is still stored.
+    /// `Upstream` from another step is an ordinary failure. From the session step,
+    /// `Keychain`, and an unreachable keychain's `Upstream`, mean it is still stored.
     #[test]
     fn only_the_session_steps_upstream_is_a_renewal_in_flight() {
         let steps = vec![
@@ -1090,6 +1093,15 @@ mod tests {
         ];
         let m = logout_browser(steps, || Ok(false)).unwrap_err().to_string();
         assert!(m.contains("only the saved settings remains"), "{m}");
+        assert!(!m.contains("renewal"), "{m}");
+
+        let unreachable = CliError::Upstream("this process cannot reach the keychain".into())
+            .because(pk_cli_core::Reason::KeychainUnreachable);
+        let steps = vec![("the session", Err(unreachable))];
+        let err = logout_browser(steps, || Ok(false)).unwrap_err();
+        assert_eq!(err.exit_code(), 5, "{err}");
+        let m = err.to_string();
+        assert!(m.contains("only the session remains"), "{m}");
         assert!(!m.contains("renewal"), "{m}");
 
         let steps = vec![("the session", Err(CliError::Keychain("denied".into())))];

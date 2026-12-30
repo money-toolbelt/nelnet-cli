@@ -217,7 +217,9 @@ fn tool_err(e: CliError) -> ToolError {
         Some(Reason::CredentialUnreadable) => return ToolError::auth(SESSION_UNREADABLE),
         _ => {}
     }
-    match e {
+    // Matched on the base: since cli-common v0.56 a failed keychain read carries a
+    // reason (`key_not_read`), which makes it `CliError::Detailed`.
+    match e.base() {
         // A person's answer to a prompt, or a keyring that is not running: not a dead
         // session, so not a new sign-in.
         CliError::Keychain(m) => ToolError::other(format!("the keychain could not be used: {m}"))
@@ -231,7 +233,7 @@ fn tool_err(e: CliError) -> ToolError {
                 "Ask the user to unlock or start their desktop keyring, then call the tool \
                      again"
             }),
-        other => other.into(),
+        _ => e.into(),
     }
 }
 
@@ -351,7 +353,7 @@ pub struct PaymentsArgs {
     /// Last day, YYYY-MM-DD. Default: the latest Nelnet lists.
     #[serde(default)]
     pub until: Option<String>,
-    /// True for upcoming scheduled payments; false (default) for posted ones.
+    /// Upcoming payments in place of posted ones.
     #[serde(default)]
     pub scheduled: bool,
     #[serde(flatten)]
@@ -532,8 +534,8 @@ pub struct DocumentsArgs {
     /// Only this category: statement, tax or notice.
     #[serde(default)]
     pub category: Option<String>,
-    /// Only documents for this tax year. A 1098-E for a year comes out early the next
-    /// one, so the year is the one the title names, and else the document's date's.
+    /// Only documents for this tax year: the one the title names, else the document
+    /// date's (a 1098-E comes out the next year).
     #[serde(default)]
     pub tax_year: Option<u32>,
     /// First day, YYYY-MM-DD. Default: the earliest Nelnet lists.
@@ -592,50 +594,45 @@ impl<S: Source> Toolset for NelnetTools<S> {
             ToolDef::read(
                 LOANS_TOOL,
                 "Nelnet loan balances",
-                "Shows what is owed on the user's federal student loans at Nelnet: total \
-                 principal, accrued interest and payoff, and each loan group's type, status, \
-                 rate and balances. Use it for how much is owed or which loan costs the most. \
-                 Narrow with loan_type.",
+                "Federal student loan balances at Nelnet: total principal, accrued \
+                 interest and payoff, and each loan group's type, status, rate and balances. Use \
+                 it for what is owed or which loan costs most. Narrow with loan_type.",
             )
             .input::<LoansArgs>()
             .output::<LoansOut>(),
             ToolDef::read(
                 PAYMENTS_TOOL,
                 "Nelnet payments",
-                "Lists payments on the user's Nelnet loans, newest first, each with its split \
-                 between principal, interest and fees. Use it for what was paid over a period \
-                 and how much of it reached principal. Pass scheduled for upcoming payments, and \
-                 narrow with since and until.",
+                "Payments on the user's Nelnet loans, newest first, each split into principal, \
+                 interest and fees. Use it for what was paid and how much reached principal. \
+                 Narrow with since and until; scheduled lists upcoming ones.",
             )
             .input::<PaymentsArgs>()
             .output::<PaymentsOut>(),
             ToolDef::read(
                 REPAYMENT_TOOL,
                 "Nelnet repayment status",
-                "Shows where the user's Nelnet repayment stands: status, plan, next payment, \
-                 income-driven recertification date, autopay enrollment and income-driven \
-                 applications. Use it for what is due next, whether autopay is on, or when to \
-                 recertify. A note says what Nelnet did not answer for.",
+                "Where the user's Nelnet repayment stands: status, plan, next payment, autopay, \
+                 and income-driven applications and recertification. Use it for what is \
+                 due next or when to recertify. A note says what Nelnet did not answer.",
             )
             .input::<RepaymentArgs>()
             .output::<RepaymentOut>(),
             ToolDef::read(
                 TAX_TOOL,
                 "Nelnet 1098-E interest",
-                "Gives the student-loan interest Nelnet reports for the 1098-E, as a running \
-                 total with its as-of date. Use it for the student-loan interest deduction. It \
-                 covers the period Nelnet currently states, so check as_of against the tax year \
-                 in question.",
+                "Student-loan interest Nelnet reports for the 1098-E, a running total with its \
+                 as-of date. Use it for the interest deduction. It covers the period Nelnet \
+                 states now, so check as_of against the tax year.",
             )
             .input::<TaxArgs>()
             .output::<TaxOut>(),
             ToolDef::read(
                 DOCUMENTS_TOOL,
                 "Nelnet documents",
-                "Lists the documents Nelnet has published, newest first, with date, category and \
-                 id. Use it to see whether a statement or notice has arrived. It returns no file \
-                 contents; the user saves one with `nlnt documents download <id>` in a terminal. \
-                 Narrow with category, tax_year, since and until.",
+                "Documents Nelnet has published, newest first, with date, category and id. Use \
+                 it to see if a statement or notice arrived. No file contents: the user \
+                 saves one with `nlnt documents download <id>` in a terminal.",
             )
             .input::<DocumentsArgs>()
             .output::<DocumentsOut>(),
