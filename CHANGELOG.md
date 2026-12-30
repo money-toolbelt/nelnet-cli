@@ -2,6 +2,22 @@
 
 Earlier releases are described on the GitHub releases page.
 
+## v0.4.1 — 2026-12-30
+
+- Built on cli-common v0.60.0. On macOS `self-update` re-signs the build it
+  installs with the Apple Development identity when the keychain has one, else
+  `pk-cli-codesign`.
+- **A command that nobody watches no longer waits for ever for the keychain.** Without a
+  terminal it ends after 60 seconds with exit 3 (`key_not_read`). Do not run it again at
+  once, since each run raises another dialog: answer the dialog, or run the command at the
+  screen and choose Always Allow. `NLNT_KEYCHAIN_WAIT` sets another wait in seconds, `0`
+  for none.
+- A process that cannot reach the keychain (one that outlived its login session) is exit 5
+  (`keychain_unreachable`), where it read as signed out.
+- An MCP tool still answers a keychain refusal with the keychain's fix, not a new sign-in.
+- The MCP tools' descriptions are shorter, so the five definitions stay under 8,000
+  characters now that a list tool's output schema names `warnings`.
+
 ## v0.4.0 — 2026-11-03
 
 - Windows: releases attach `nlnt-x86_64-pc-windows-msvc.tar.gz`, and the `.mcpb` runs there.

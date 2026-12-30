@@ -40,7 +40,9 @@ cd nelnet-cli
 make install
 ```
 
-macOS users: run `~/Dev/cli-common/scripts/setup-dev-signing.sh` once first, so
+macOS users: `make install` signs with an Apple Development identity when the
+keychain has one, else `pk-cli-codesign`, which
+`~/Dev/cli-common/scripts/setup-dev-signing.sh` creates once. Either way,
 keychain "Always Allow" grants survive reinstalls. See
 [CONTRIBUTING.md](CONTRIBUTING.md#macos-signing).
 
